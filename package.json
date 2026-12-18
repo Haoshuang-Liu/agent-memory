@@ -1,0 +1,42 @@
+{
+  "name": "company-agent-memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --mode readonly",
+    "build:readonly": "vite build --mode readonly",
+    "user:server": "pnpm agent:build && node scripts/user-server.mjs",
+    "user:check": "pnpm agent:build && node scripts/user-server.mjs --check",
+    "demo:user": "pnpm user:server",
+    "build:demo": "vite build --mode demo",
+    "agent:build": "tsc -p tsconfig.agent-cli.json",
+    "agent": "pnpm agent:build && node dist-agent/agent/cli.js",
+    "workbench:dev": "pnpm agent:build && node scripts/workbench.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.0.8",
+    "zod": "^4.1.12"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.7.0",
+    "@earendil-works/pi-ai": "1.7.0",
+    "gray-matter": "^4.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "2.8.1"
+  }
+}

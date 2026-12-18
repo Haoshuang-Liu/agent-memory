@@ -1,0 +1,203 @@
+.personal {
+  padding: 12px 14px 0;
+  color: #19384b;
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+}
+.personal :is(select, button, input, textarea) {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: white;
+  border: 1px solid #d6e1e8;
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 0;
+}
+.personal :is(button, select, summary) {
+  cursor: pointer;
+}
+.personal button:hover,
+.personal button[aria-pressed='true'] {
+  background: #e3f2fc;
+  color: #005590;
+  border-color: #a4cfea;
+}
+.personal:not(dialog) > :is(select, button) {
+  width: 100%;
+}
+.personal-open {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-weight: 600 !important;
+}
+.personal-open span,
+.personal summary {
+  color: #006591;
+  font-size: 12px;
+}
+.personal-sheet {
+  margin: auto 0 auto auto;
+  background: #f6f9fc;
+  width: min(490px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
+  border: 0;
+  padding: 0 20px 24px;
+  overflow: auto;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.personal-sheet::backdrop {
+  background: #112d4959;
+}
+.personal-sheet header,
+.personal-sheet form,
+.personal-sheet nav {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.personal-sheet header {
+  z-index: 1;
+  position: sticky;
+  top: 0;
+  background: #f6f9fc;
+  padding: 12px 0;
+  justify-content: space-between;
+  font-size: 19px;
+  margin: 0;
+}
+.personal-sheet section {
+  background: linear-gradient(120deg, #123957, #116574);
+  color: white;
+  border-radius: 14px;
+  padding: 20px;
+}
+.personal-sheet h2 {
+  font-size: 19px;
+  margin: 6px 0;
+}
+.personal-sheet b {
+  display: inline-block;
+  border-radius: 6px;
+  background: #ffffff21;
+  font-weight: 500;
+  padding: 3px 7px;
+  margin: 2px;
+  font-size: 12px;
+}
+.personal-sheet article {
+  border: 1px solid #dee7ee;
+  border-radius: 12px;
+  background: white;
+  margin: 8px 0;
+  padding: 14px;
+}
+.personal-sheet article :is(small, details),
+.personal-sheet footer {
+  color: #576e81;
+  font-size: 12px;
+}
+.personal-sheet article :is(button, select) {
+  padding: 3px 9px;
+  margin-right: 6px;
+}
+.personal-sheet details,
+.personal-sheet footer {
+  margin-top: 10px;
+}
+.personal-sheet textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin: 8px 0;
+}
+.personal-sheet input {
+  flex: 1;
+}
+.personal-sheet p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.personal-summary {
+  margin: 16px 0;
+  padding: 14px 0;
+  border-block: 1px solid #ffffff40;
+}
+.personal-summary p {
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+.personal-summary small {
+  color: #c8e6ec;
+}
+
+.session-item-title {
+  max-width: 100%;
+}
+.preference-hint {
+  background: #eff7f8;
+  color: #335965;
+  font-size: 13px;
+  line-height: 1.65;
+  width: min(100%, 720px);
+  margin: 0 auto 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  text-align: left;
+  box-sizing: border-box;
+}
+.preference-hint button {
+  padding: 5px 10px;
+  margin: 6px 6px 0 0;
+  border-radius: 16px;
+  border: 1px solid #b2d5da;
+  color: #12606a;
+  background: white;
+  font: inherit;
+  cursor: pointer;
+}
+.preference-hint button:hover {
+  background: #d5efed;
+}
+.smart-mode {
+  margin-top: 8px;
+}
+.smart-mode button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px !important;
+}
+.smart-mode button[aria-pressed='true'] {
+  background: #e4f4ef;
+  color: #066958;
+  border-color: #b7dfd2;
+}
+.smart-mode small {
+  display: block;
+  color: #53697c;
+  line-height: 1.45;
+  margin-top: 5px;
+  font-size: 11px;
+}
+.personal-summary button {
+  background: #fff !important;
+  color: #105466 !important;
+  margin-bottom: 5px;
+}
+
+.personal-sheet h3 { margin: 22px 0 0; font-size: 17px; }
+.personal-sheet form { margin: 10px 0 14px; }
+.personal-sheet form button { background: #12606a; color: white; border-color: #12606a; }
+.personal-sheet form button:hover { background: #0b4854; color: white; }
+.personal-sheet article > p { margin: 0 0 10px; }
+.personal-sheet article details[open] { border-top: 1px solid #e6eef2; padding-top: 8px; }

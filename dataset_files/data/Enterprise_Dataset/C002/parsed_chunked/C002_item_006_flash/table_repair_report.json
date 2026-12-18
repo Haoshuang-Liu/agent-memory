@@ -1,0 +1,23 @@
+{
+  "source_pdf": "../../original/C002_item_006.pdf",
+  "output": "combined_repaired.md",
+  "repaired_pages": [
+    {
+      "physical_page": 6,
+      "method": "vector_table_reconstruction+visual_proofread",
+      "tables": [
+        {
+          "table": 1,
+          "strategy": "visual_proofread",
+          "rows": 10,
+          "columns": 4,
+          "title": "母公司现金流量表"
+        }
+      ],
+      "missing_numbers_after_repair": [],
+      "visual_proofread": true
+    }
+  ],
+  "pages_with_remaining_number_gaps": [],
+  "status": "pass"
+}

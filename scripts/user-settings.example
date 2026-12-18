@@ -1,0 +1,9 @@
+# Only the personal server reads these settings. Never commit your real API key.
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL=deepseek-flash
+# 1 enables online chat. General questions, recent model turns and preferences may leave this device.
+USER_MODEL_ENABLED=0
+# 1 additionally enables online preference analysis of eligible messages.
+USER_PREFERENCE_MODEL=0
+USER_DEPARTMENT=上市公司管理部
+USER_POSITION=生物医药行业监管员
