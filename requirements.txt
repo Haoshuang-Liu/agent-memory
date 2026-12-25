@@ -1,0 +1,7 @@
+# Python 3.11, user workspace
+pypdf>=5,<7
+torch>=2.6,<3
+transformers>=4.48,<5
+tokenizers>=0.21,<0.23
+huggingface-hub>=0.28,<1
+safetensors>=0.4,<1

@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { realpathSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -91,7 +91,7 @@ it('只读主体不能写入，系统主体不能读取个人记录', async () =
   }
 });
 it('通过实际本机工作台 HTTP 服务完成建议、确认和读取，不依赖企业模型', async () => {
-  const root = folder(),
+  const root = realpathSync(folder()),
     file = join(root, 'host.json');
   vi.stubEnv('USER_MEMORY_KEY_HEX', key);
   writeFileSync(

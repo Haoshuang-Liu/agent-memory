@@ -1,10 +1,83 @@
-# 上市企业 Agent 长期记忆系统
+# 智能体长期记忆系统设计及交易所场景下应用探索
+
+系统将企业披露证据、组织附件和个人记忆用于同一轮问答。用户工作台运行在本机 5187 端口。企业侧 V1.3 接口仍只接受 Company，个人数据由独立工作台管理。
+
+## 用户工作台快速启动
+
+以下命令在项目根目录执行，适用于 macOS 和 Linux。准备 Node.js 24、pnpm 11、Python 3.11。完整演示另需授权企业数据包和 DeepSeek API 密钥。仓库不附带这些资料。
+
+### 1. 安装依赖和模型
+
+```sh
+pnpm install --frozen-lockfile
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/setup-user-models.py
+python scripts/setup-user-models.py --check
+```
+
+首次初始化从 Hugging Face 下载 text2vec 和 MiniLM 到本机缓存。已有缓存时只运行带 --check 的命令。每次打开新终端先激活虚拟环境。旧项目如有 .user-parser/bin/python，附件解析优先使用该解释器，也需要安装 pypdf。
+
+### 2. 准备企业披露库
+
+将获准使用的完整数据包放入 dataset_files/，保留原目录结构，包括 data/Enterprise_Dataset/ 和配套清单。停止工作台后运行以下命令。
+
+```sh
+python scripts/screen-dataset.py
+```
+
+生成的 data/screened/sources.sqlite 用于披露检索，manifest.json 与原始 PDF 用于跳转核验。当前演示校验 45 份文件、3,519 页。已有完整本地库无需重复生成。没有数据包时可执行下方独立测试，无法启动完整工作台。
+
+### 3. 配置与运行
+
+```sh
+test -f .env.user || cp scripts/user-settings.example .env.user
+chmod 600 .env.user
+```
+
+编辑本机 .env.user，填写 DEEPSEEK_API_KEY 并设 USER_MODEL_ENABLED=1。USER_PREFERENCE_MODEL=1 可启用在线偏好分析。默认使用本地 MiniLM 精排。如需云端 BGE，设置 USER_BGE_RERANK=1 并填写 SILICONFLOW_API_KEY，调用失败时回退到本地模型。
+
+```sh
+pnpm user:server
+```
+
+打开 [用户工作台](http://127.0.0.1:5187/)。更换配置或移动数据库前，请在原终端按 Ctrl+C 停止服务。可选命令 pnpm user:check 会实际调用 DeepSeek，可能产生费用。
+
+## 记忆如何参与回答
+
+| 环节 | 实现 | 代码入口 |
+| --- | --- | --- |
+| 存储与更新 | SQLite 保存偏好、会话、消息、附件和摘要。规则与可选模型分析识别偏好变更 | [工作区](scripts/user-workspace.mjs)、[偏好处理](web/src/services/long-term.ts) |
+| 跨会话召回 | FTS5 和近期历史提供候选，结合 BM25、语义匹配、兴趣、RRF 融合、交叉编码器精排和 MMR 去重，最多返回两组原问题与回答摘要 | [排序](src/user/personal-ranking.ts)、[精排](scripts/history-rerank.mjs) |
+| 组织知识 | 依公司、部门、条线、个人范围过滤可见附件，检索相关片段 | [附件分块](scripts/user-chunks.mjs) |
+| 回答生成 | 按输入预算组合岗位、偏好、历史、附件与企业证据 | [编排](scripts/memory-orchestrator.mjs) |
+| 下一问推荐 | DeepSeek 随回答生成最多三个候选，本地结合语义、词项、长短期兴趣、岗位与新颖性选出最多一条，按 Tab 采纳 | [个人排序](src/user/personal-ranking.ts) |
+
+## 数据边界
+
+- user_data/userdata.json 提供演示账号，账号可自由切换。请勿将演示工作台直接用于生产身份认证或上传敏感资料。
+- data/user-workspace/personal.sqlite 保存工作记录和附件，vectors.sqlite 缓存向量。数据库、备份、配置、原始数据和构建目录均留在本机。构建产物可能含披露正文，勿直接公开。
+- DeepSeek 可能收到问题、上下文、偏好、历史摘要、披露证据及附件片段。启用云端 BGE 后，硅基流动还会收到查询及最多五组历史问题与摘要。仅使用获准外发的内容。
+
+## 本地验证
+
+```sh
+pnpm typecheck
+pnpm agent:build
+pnpm exec vitest run tests/user
+pnpm test
+```
+
+依赖本地披露库的集成测试在缺少数据时跳过。后文保留企业侧原有开发记录，其中的测试数和阶段状态仅对应当时版本。
+
+## 企业侧 V1.3 开发记录
 
 面向上市企业研究的长期记忆 MVP。采用六类业务框架：企业基础画像、经营与财务特征、重大事件、持续跟踪事项、历史审查与工作记录、企业综合观察。前五类通过 Markdown 保存正式记忆，以 SQLite 管理元数据、历史快照和可重建索引；综合观察按需生成，不写入正式记忆。
 
 ## 需求基线
 
-项目需求以 [`REQUIREMENTS.md`](./REQUIREMENTS.md) V1.3 为准（2026-11-26 同步）。V1.2 原文保存在 [`docs/requirements/REQUIREMENTS_V1.2.md`](./docs/requirements/REQUIREMENTS_V1.2.md)。当前仅实现 Company；User 只预留类型和目录。当前开发分工：`storage` 与 `retrieval` 由项目负责人实现，`extraction` 与 `update` 由协作者实现。
+项目需求以 [`REQUIREMENTS.md`](./REQUIREMENTS.md) V1.3 为准（2026-11-26 同步）。V1.2 原文保存在 [`docs/requirements/REQUIREMENTS_V1.2.md`](./docs/requirements/REQUIREMENTS_V1.2.md)。企业侧契约仅实现 Company，用户工作台使用独立接口。当前开发分工：`storage` 与 `retrieval` 由项目负责人实现，`extraction` 与 `update` 由协作者实现。
 
 ## 开发状态
 

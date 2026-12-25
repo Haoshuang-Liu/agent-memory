@@ -6,6 +6,8 @@ from collections import Counter
 from pypdf import PdfReader
 base=Path('dataset_files')
 root=base/'data/Enterprise_Dataset'
+if not root.is_dir():
+    raise SystemExit('缺少 dataset_files/data/Enterprise_Dataset，请先按 README 准备授权数据包。')
 out=Path('data/screened')
 out.mkdir(exist_ok=True,parents=True)
 tables=['source_manifest_v2.2.csv','C003_C004_PDF验收台账_V2.3.csv','incremental_download_manifest_v3.0.csv']

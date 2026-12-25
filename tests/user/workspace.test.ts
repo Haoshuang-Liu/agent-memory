@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { readFileSync, mkdtempSync, unlinkSync, rmdirSync } from 'node:fs';
+import { existsSync, readFileSync, mkdtempSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { demoAccounts } from '../../src/user/demo-accounts.js';
@@ -219,7 +219,7 @@ it('keeps cards scoped, validates original quotes and deletes derived knowledge'
   }finally{db.close()}
 });
 
-it('opens a verified C001 memory through AgentRuntime and restricts the company tool',async()=>{
+it.skipIf(!existsSync('data/screened/sources.sqlite'))('opens a verified C001 memory through AgentRuntime and restricts the company tool',async()=>{
   // @ts-expect-error Native ES module
   const {companyMemory}=await import('../../scripts/company-memory.mjs');
   // @ts-expect-error Native ES module

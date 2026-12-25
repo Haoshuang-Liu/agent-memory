@@ -1,3 +1,4 @@
+# USER_PYTHON=/absolute/path/to/python
 # Only the personal server reads these settings. Never commit your real API key.
 DEEPSEEK_API_KEY=
 DEEPSEEK_MODEL=deepseek-flash

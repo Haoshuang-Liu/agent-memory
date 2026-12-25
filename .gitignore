@@ -179,3 +179,20 @@ dist-user-local/
 
 .user-parser/
 data/user-workspace/
+
+# 本机数据、汇报材料和模型缓存
+.DS_Store
+/dataset_files/
+/docs/*.docx
+/docs/*.pptx
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+/models/
+*.safetensors
+*.mp4
+*.mov

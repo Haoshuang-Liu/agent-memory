@@ -4,7 +4,7 @@
 
 - 完整需求以 `REQUIREMENTS.md` V1.3 为准（2026-11-26 同步）；V1.2 原文仅供历史追溯，位于 `docs/requirements/REQUIREMENTS_V1.2.md`。目标为六类企业长期记忆：企业基础画像、经营与财务特征、重大事件、持续跟踪事项、历史审查与工作记录、企业综合观察。允许保存有来源的风险、监管和审查工作记忆，不构建自动舞弊认定或完整审查工单/风险管理平台。
 - Markdown 是记忆正文和 Frontmatter 的权威来源；SQLite 管理身份、元数据投影、历史快照及派生索引。索引可重建，不能覆盖正文。
-- 当前实现 Company。User 仅预留 Subject 类型和目录；请求须返回 `UNSUPPORTED_SUBJECT`，不得写入企业记忆。
+- 企业侧 V1.3 接口仅处理 Company，User 请求仍返回 `UNSUPPORTED_SUBJECT`。用户工作台独立实现于 src/user、web/src/PersonalDemo.tsx 和 scripts/user-*.mjs，用户数据不得写入企业记忆。
 - 需求文件中标为建议、可配置或需实测的工程选项不能描述成已验证的性能承诺。
 - 前五类为正式 Memory；第六类 `company_synthesis` 为按需生成的派生分析，必须引用来源 Memory ID/version，不写入 `memories`/`memory_events`，不自动新增风险或修改状态。`profile.md` 是前五类正式记忆的结构化总览，不是综合观察。
 - 提取直接生成主题级 Markdown 候选，不输出原子事实、`claims` 或逐条 `evidence_quote`。`memory_category`、分类内 `topic_key` 与 `memory_type` 联合校验；模型不得任意组合。

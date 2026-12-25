@@ -41,6 +41,9 @@ if (process.argv.includes('--check')) {
     console.log('用户工作台已启动，直接打开 ' + url + ' 。如需重新加载配置，请先停止原服务。');
     process.exit(0);
   }
+  if (!existsSync('data/screened/sources.sqlite')) {
+    throw Error('缺少企业披露库。请按 README 放置授权数据集并运行 python scripts/screen-dataset.py。');
+  }
   await build(options);
   const demo = await startDemo(`http://${host}:${port}`, key, model, cfg.USER_PREFERENCE_MODEL === '1', cfg.USER_PYTHON, cfg);
   try {
