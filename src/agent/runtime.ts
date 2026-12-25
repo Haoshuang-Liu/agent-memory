@@ -450,6 +450,26 @@ export class AgentRuntime {
     return result;
   }
 
+  /** Local read-only bridge. Uses the same authorization and retrieval gates as ask(). */
+  async recallCompany(request: ResearchRequest) {
+    const checked = this.gate(request, 'read');
+    const parsed = researchRequestSchema.safeParse(request);
+    if ('failure' in checked || !parsed.success) throw Error('Unauthorized or invalid memory query');
+    const {query_text,explicit_conditions,as_of,read_scope}=parsed.data;
+    const filter = await this.retrieval.buildRetrievalFilter({
+      ...checked.header, query_text, explicit_conditions, as_of, read_scope, mode: 'read',
+    });
+    if (filter.status !== 'OK') throw Error(filter.status);
+    const found = await this.retrieval.retrieveForRead({...checked.header, filter:filter.data});
+    if (found.status === 'NO_MATCH') return [];
+    if (found.status !== 'OK') throw Error(found.status);
+    return found.data.hits.filter(hit => hit.metadata.source_refs.length &&
+      hit.metadata.source_refs.every(ref => found.data.evidence.some(e =>
+        JSON.stringify(e.ref) === JSON.stringify(ref)))).slice(0,3).map(({metadata:m,body}) => ({
+        id:m.memory_id,version:m.version,title:m.title,body:body.replace(/\[S\d+\]/g,'').slice(0,500),
+      }));
+  }
+
   async ask(request: ResearchRequest): Promise<ResearchResult> {
     const started = performance.now();
     const checked = this.gate(request, 'read');

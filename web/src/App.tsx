@@ -220,13 +220,14 @@ export interface AppProps {
   personalMenu?: React.ReactNode;
   personalHint?: React.ReactNode;
   personalRole?: string;
+  loadChat?: (id:string)=>Promise<ChatSessionView>;
   lastChat?: string | undefined;
   jumpToChat?: {id:string} | undefined;
   selectChat?: (id:string)=>void;
   services: WorkbenchServices;
 }
 
-function App({ services, personalHint, personalMenu, personalRole, lastChat, selectChat, jumpToChat }: AppProps) {
+function App({ services, personalHint, personalMenu, personalRole, lastChat, loadChat, selectChat, jumpToChat }: AppProps) {
   const initialSnapshot = useMemo(() => services.getInitialSnapshot?.() ?? null, [services]);
 
   const [companies, setCompanies] = useState<CompanyOverview[]>(
@@ -840,6 +841,7 @@ function App({ services, personalHint, personalMenu, personalRole, lastChat, sel
     setSelectedRecord(null);
     setActiveEventId(null);
     const next = createEmptySession(sessionSeqRef.current++);
+    selectionVersion.current++;
     setSessions((prev) => [next, ...prev]);
     setActiveSessionId(next.id);
     activeSessionIdRef.current = next.id;
@@ -977,7 +979,16 @@ function App({ services, personalHint, personalMenu, personalRole, lastChat, sel
     };
   }, [services, applyLocalDatasetReload]);
 
-  const handleSelectSession = (sessionId: string) => {
+  const selectionVersion=useRef(0);
+  const handleSelectSession = async (sessionId: string) => {
+    const version=++selectionVersion.current;
+    if(loadChat && sessions.find(s=>s.id===sessionId)?.deferred){
+      try {
+        const loaded=await loadChat(sessionId);
+        setSessions(prev=>prev.map(s=>s.id===sessionId?loaded:s));
+        if(selectionVersion.current!==version)return;
+      }catch{setNotice('历史记录载入失败，请刷新工作台。');return;}
+    }
     invalidateDrawerRequests();
     resetSourceViewState();
     setSelectedMemoryId(null);

@@ -12,6 +12,7 @@ describe('personal demo', () => {
       '法律合规',
       '交易监管',
       '上市公司信披监管',
+      '办公室综合','人力资源','预算管理',
     ]);
     expect(initialize(users[4]!).items).toHaveLength(0);
   });
@@ -112,7 +113,7 @@ import { historyFor, appendTurn, type PersonalBook } from '../../web/src/service
 describe('按账号续聊', () => {
   it('载入所有样例，保留发言顺序，按日期倒序且新员工为空', () => {
     const histories = users.map((p) => historyFor(p, initialize(p)));
-    expect(histories.map((h) => h.length)).toEqual([4, 4, 4, 4, 0]);
+    expect(histories.map((h) => h.length)).toEqual([4, 4, 4, 4, 0, 0, 0, 0]);
     expect(histories.flat().flatMap((h) => h.messages)).toHaveLength(88);
     expect(histories[3]![0]!.id).toBe('sess_016');
     expect(histories[0]![0]!.messages[1]!.role).toBe('assistant');

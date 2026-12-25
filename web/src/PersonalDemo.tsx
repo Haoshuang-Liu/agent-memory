@@ -1,4 +1,5 @@
-import { conflictingPreference } from '../../src/user/memory.js';
+import {demoAccounts} from '../../src/user/demo-accounts.js';
+import {UserFiles} from './UserFiles.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { publicPages } from './services/public-library.js';
 import { suggest, acceptSuggestion } from '../../src/user/preferences.js';
@@ -16,11 +17,13 @@ import type { WorkbenchServices } from './services/memory-client.js';
 import { personalTurn } from './services/personal-demo.js';
 import { historyFor, appendTurn, type PersonalBook } from './services/personal-history.js';
 import { smartStatus, smartTurn, generateSummary, memoryTurn } from './services/smart-client.js';
-import { store } from './services/personal-store.js';
+import { store,loadDeferred } from './services/personal-store.js';
 import './styles/personal.css';
 
-const people: Person[] = JSON.parse(raw).users;
+const people: Person[] = demoAccounts(JSON.parse(raw).users).filter(p =>
+  ['demo_finance','user_audit_fin_001','user_legal_compliance_003','user_trade_monitor_004'].includes(p.user_id));
 function accountLabel(person: Person) {
+  if(person.user_id.startsWith('audit_peer_'))return person.user_id.endsWith('0')?'财务审核 · 同条线同事':'综合复核 · 同部门同事';
   const suffix = person.conversation_history.length ? '演示用户' : '新员工';
   return template(person).role + ' · ' + suffix;
 }
@@ -93,12 +96,17 @@ function Account({
     };
     store(id)
       .then((value) => {
-        if (live) load(value);
+        if (live) {
+          const current = value ?? initialMemory(person);
+          load(current);
+          if(import.meta.env.MODE==='demo' && !(value as PersonalBook)?.chats)
+            void store(id,structuredClone(current)).catch(()=>warn(true));
+        }
       })
       .catch(() => {
         if (live) {
           warn(true);
-          load();
+          if(import.meta.env.MODE!=='demo')load();
         }
       });
     return () => {
@@ -207,11 +215,11 @@ function Account({
   const [editing, edit] = useState('');
   const [draft, write] = useState('');
   const [feedback, setFeedback] = useState('');
+  if (!book && warning) return <p role="alert">本机工作区未能载入，请确认 5187 服务已启动后刷新。原记录未被覆盖。</p>;
   if (!book) return <p>正在载入个人工作区…</p>;
   const role = template(person),
     info = person.basic_info;
   const profile = memories(book);
-  const approve = (prior: { text: string }) => confirm('替换已有记忆「' + prior.text + '」？');
   const save = services.commit;
 
   const hint = book.suggestions?.length ? (
@@ -222,8 +230,6 @@ function Account({
           <button
             key={s.text}
             onClick={() => {
-              const prior = s.kind === '偏好' && conflictingPreference(book, s.text);
-              if (prior && !confirm('将「' + prior.text + '」更新为「' + s.text + '」？')) return;
               acceptSuggestion(book, s);
               book.suggestions = book.suggestions?.filter((x) => x !== s) ?? [];
               setFeedback('已记住「' + s.text + '」，可在我的记忆中修改。');
@@ -291,10 +297,10 @@ function Account({
       {publicPages.length > 0 && (
         <div className="smart-mode">
           <small>{enabled ? '● DeepSeek' : 'DeepSeek 未连接'}</small>
-          <small>提问、近期问题、长期记忆、记忆修改请求、最多两条相关历史提问及命中原文会发给模型。仅用演示数据。</small>
+          <small>提问、近期问题、长期记忆、记忆修改请求、最多两组历史提问与回答摘要及命中原文会发给模型。仅用演示数据。</small>
         </div>
       )}
-      {warning && <small role="alert">保存失败，仅当前页面有效</small>}
+      {warning && <small role="alert">本机数据读取或保存失败，请复制未保存内容后刷新，避免多个窗口同时编辑</small>}
     </div>
   );
   return (
@@ -306,6 +312,7 @@ function Account({
         personalMenu={menu}
         personalRole={role.role}
         lastChat={book.lastChat}
+        loadChat={async chatId=>loadDeferred(id,book.chats!.find(c=>c.id===chatId)!)}
         selectChat={(chatId) => {
           book.lastChat = chatId;
           save();
@@ -346,8 +353,15 @@ function Account({
                       const result = await generateSummary(person, book);
                       const text = result.summary?.trim();
                       if (!text) throw new Error('Empty summary');
+                      const previous=book.aiSummary;
                       book.aiSummary = { text };
-                      save();
+                      try { await store(id,structuredClone(book)); }
+                      catch(error){
+                        if(previous)book.aiSummary=previous;
+                        else delete book.aiSummary;
+                        throw error;
+                      }
+                      refresh(v=>v+1);
                       report('摘要已更新。');
                     } catch {
                       report('智能摘要暂不可用，保留现有摘要。');
@@ -370,12 +384,13 @@ function Account({
           <small>岗位关注方向</small>
           <div>{role.topics.map(t => <b key={t}>{t}</b>)}</div>
         </section>
+         {import.meta.env.MODE==='demo' && <UserFiles key={person.user_id} user={person.user_id}/>}
         <h3>偏好记忆</h3>
         <form onSubmit={e => {
           e.preventDefault();
           const form = e.currentTarget;
           const text = String(new FormData(form).get('value')).trim();
-          if (!rememberText(book, text, '手动添加 · ' + text, undefined, approve)) return;
+          if (!rememberText(book, text, '手动添加 · ' + text)) return;
           save();
           form.reset();
         }}>
@@ -396,7 +411,7 @@ function Account({
                 <button
                   disabled={!draft.trim()}
                   onClick={() => {
-                    if (!rememberText(book, draft, i.source, i, approve)) return;
+                    if (!rememberText(book, draft, i.source, i)) return;
                     save();
                     edit('');
                   }}

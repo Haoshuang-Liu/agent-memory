@@ -25,10 +25,31 @@ export function localVectors(python) {
       pending.shift()?.(scores);
     } catch { stop(); }
   });
-  return texts => new Promise(resolve => {
+  const send = payload => new Promise(resolve => {
     if (stopped) return resolve(null);
     const timer = setTimeout(stop, 12000);
     pending.push(scores => { clearTimeout(timer); resolve(scores); });
-    child.stdin.write(JSON.stringify(texts) + '\n');
+    child.stdin.write(JSON.stringify(payload) + '\n');
   });
+  const removed=new Set();
+  const vectors=async (texts,files,report)=>{
+    if(files?.some(id=>removed.has(id)))return null;
+    const data=await send({texts,files});
+    if(!data)return null;
+    report?.(data.hits,data.total);
+    return data.scores;
+  };
+  vectors.followUp=async (questions,targets)=>{
+    let timer;
+    try {
+      return await Promise.race([send({followUp:questions,targets}),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1500)})]);
+    } finally {clearTimeout(timer)}
+  };
+  vectors.countTokens=(system,content)=>send({promptParts:[system,content]});
+  vectors.rerank=(query, texts)=>send({query,rerank:texts});
+  vectors.drop=async id=>{removed.add(id);return await send({delete:id})};
+  vectors.close=()=>{stopped=true; child.kill(); for(const done of pending.splice(0))done(null);};
+  child.stdin.on('error',stop);
+  return vectors;
 }

@@ -23,7 +23,7 @@ it.skipIf(!existsSync(file))(
           : url.endsWith('status')
             ? { model: 'deepseek-flash', preferences: true }
             : {
-                answer: '运输费用核查 [C1]',
+                answer: '运输费用核查 [C1]', followUp: '运输费用列报应核查哪些原始凭证？',
                 refs: [
                   { index: 1, id: 'C001_doc_007', page: 1, title: '审议结果', excerpt: '运输费用' },
                 ],
@@ -38,10 +38,16 @@ it.skipIf(!existsSync(file))(
       const box = await screen.findByLabelText('提问、查询企业或添加记忆');
       await user.type(box, '旭阳新材审议结果是什么？{Enter}');
       expect(await screen.findByText(/运输费用核查/, {}, { timeout: 4500 })).toBeTruthy();
+      const prompt = screen.getByPlaceholderText('运输费用列报应核查哪些原始凭证？') as HTMLTextAreaElement;
+      expect(prompt.value).toBe('');
+      await user.click(prompt);
+      await user.tab();
+      expect(prompt.value).toBe('运输费用列报应核查哪些原始凭证？');
       expect(screen.queryByText(/切换离线/)).toBeNull();
       await user.selectOptions(screen.getByLabelText('切换演示用户'), 'user_legal_compliance_003');
       expect(await screen.findByText('● DeepSeek')).toBeTruthy();
       expect(screen.queryByText(/运输费用核查/)).toBeNull();
+      expect(screen.queryByDisplayValue('运输费用列报应核查哪些原始凭证？')).toBeNull();
       expect(sessionStorage.getItem('personal-demo-mode')).toBeNull();
       expect(calls.filter((url) => url.endsWith('answer'))).toHaveLength(1);
     } finally {
@@ -120,7 +126,7 @@ it.skipIf(!existsSync(file))('真实工作台先持久化再确认，写入失�
     url.endsWith('session') ? {token:'fixture'} : {model:'deepseek-flash',preferences:true}}));
   const user=userEvent.setup();
   try {
-    sessionStorage.setItem('personal-demo-account','user_disclosure_cold_005');
+    sessionStorage.setItem('personal-demo-account','demo_finance');
     render(createElement(PersonalDemo));
     await screen.findByText('● DeepSeek');
     const box=await screen.findByLabelText('提问、查询企业或添加记忆');

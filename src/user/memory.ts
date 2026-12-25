@@ -1,4 +1,8 @@
 export const templates = [
+  ...['办公室综合','人力资源','预算管理'].map((role,i)=>({
+    match:new RegExp(role+'岗'),role,topics:[['公告','流程'],['培训','人才'],['预算','费用']][i]!,
+    output:'工作清单',action:'核对适用范围、依据与执行时间',
+  })),
   {
     match: /财务审核/,
     role: '财务审核',
@@ -44,7 +48,7 @@ export const templates = [
 ];
 export type Person = {
   user_id: string;
-  basic_info: { position: string; department: string; education: string; certification: string[] };
+  basic_info: { company?: string; line?: string; position: string; department: string; education: string; certification: string[] };
   conversation_history: {
     session_id: string;
     date: string;

@@ -7,10 +7,19 @@ import { summarize } from '../../../src/user/summary.js';
 const visible = (i: Entry) => i.kind === '关注' || i.kind === '偏好';
 export const memories = (book: Book) => active(book).filter(visible);
 
-// Only filter the initial seed. Never rewrite or renumber existing IndexedDB entries.
+// Retired demo defaults must not be inferred again from the bundled transcripts.
+const retiredDefaults: Record<string,string[]> = {
+  user_audit_fin_001: ['以后同行业项目直接套用。', '以后查同行业项目的时候，优先推荐这份财务核查清单。'],
+  user_legal_compliance_003: ['以后做业务规则法律审查都按这个框架来'],
+  demo_finance: ['关联交易'],
+};
+export const auditIpoPreference = '以后分析IPO项目时，默认用三列表格，列名为核查事项、风险原因、补充材料。';
 export function initialMemory(person: Person) {
   const book: Book = { items: [], log: [], seen: {} };
-  for (const i of memories(initialize(person)).reverse()) add(book, i.kind, i.text, i.source, i.company);
+  for (const i of memories(initialize(person)).reverse()) {
+    if (!retiredDefaults[person.user_id]?.includes(i.text)) add(book,i.kind,i.text,i.source,i.company);
+  }
+  if (person.user_id === 'user_audit_fin_001') add(book,'偏好',auditIpoPreference,'财务审核 · 预置偏好');
   return book;
 }
 

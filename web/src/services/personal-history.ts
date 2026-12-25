@@ -63,7 +63,7 @@ export function historyFor(person: Person, book: PersonalBook): ChatSessionView[
   // Refresh bundled examples without dropping manually added turns or personal notes.
   return book.chats.map((chat) => {
     const sample = samples.find((s) => s.id === chat.id);
-    if (!sample || !companies[chat.id] || chat.title === sample.title) return chat;
+    if (chat.deferred || !sample || !companies[chat.id] || chat.title === sample.title) return chat;
     const tail = chat.messages.filter((m) => !m.id.startsWith(chat.id + '-'));
     return {
       ...chat,
@@ -94,11 +94,11 @@ export function appendTurn(
   const chats = book.chats ?? [];
   const prior = chats.find((s) => s.id === chatId);
   const messages = [...(prior?.messages ?? [])];
-  for (const { text, role, timestamp, citations, memoryContext, answer_kind } of [
+  for (const { text, role, timestamp, citations, memoryContext, metrics, answerFiles, answerSummary, answer_kind } of [
     turn.user_message,
     turn.assistant_message,
   ])
-    messages.push({ id: crypto.randomUUID(), text, role, timestamp, citations, memoryContext, answer_kind });
+    messages.push({ id: crypto.randomUUID(), text, role, timestamp, citations, memoryContext, metrics, answerFiles, answerSummary, answer_kind });
   book.chats = [
     {
       id: chatId,

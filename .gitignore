@@ -176,3 +176,6 @@ vite.config.ts.timestamp-*
 dist-user-demo/
 
 dist-user-local/
+
+.user-parser/
+data/user-workspace/

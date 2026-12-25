@@ -60,6 +60,10 @@ export interface ChatMessageView {
   id: string;
   role: 'user' | 'assistant';
   timestamp: string;
+  followUp?: string | undefined;
+  metrics?: string[] | undefined;
+  answerFiles?: string[] | undefined;
+  answerSummary?: string | undefined;
   memoryContext?: string[] | undefined;
   text: string;
   /** Multiple companies can be discussed in a single turn. */
@@ -85,6 +89,7 @@ export interface ChatMessageView {
 }
 
 export interface ChatSessionView {
+  deferred?: boolean;
   id: string;
   title: string;
   updated_at: string;

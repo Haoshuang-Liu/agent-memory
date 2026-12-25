@@ -1,7 +1,8 @@
 import { clean, issuers, type DisclosurePage } from '../../../src/user/disclosures.js';
 import type { CompanyDataset } from './demo-data.js';
 import { demoMemoryClient } from './demo-memory-client.js';
-export let publicPages: DisclosurePage[] = [];
+import {setCitationPages} from './citation-pages.js';
+export {publicPages} from './citation-pages.js';
 export function installPublicLibrary(pages: DisclosurePage[]) {
   if (pages.length !== 3519 || new Set(pages.map((p) => p.id)).size !== 45)
     throw Error('企业资料不完整');
@@ -114,5 +115,5 @@ export function installPublicLibrary(pages: DisclosurePage[]) {
     dataOrigin: 'real_disclosure',
     synthetic: false,
   });
-  publicPages = pages;
+  setCitationPages(pages);
 }

@@ -1,3 +1,4 @@
+import { CitationEvidence } from './CitationEvidence.js';
 import { tableAt } from '../../../src/user/format.js';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ChatSessionView } from '../services/chat-types.js';
@@ -157,6 +158,29 @@ export function ChatWorkspace({
   onFocusCaptureEvent: (companyId: string, eventId: string) => void;
 }) {
   const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const dismissed = useRef(new Set<string>());
+  const [hiddenId, hide] = useState('');
+  const last = session.messages.at(-1);
+  const suggestion = personal && !draft && !isGenerating && last?.role === 'assistant' &&
+    last.id !== hiddenId && !dismissed.current.has(last.id) ? last.followUp : undefined;
+  const dismiss = () => {
+    if (last && suggestion) {
+      dismissed.current.add(last.id);
+      hide(last.id);
+    }
+  };
+  const accept = () => {
+    if (!suggestion) return;
+    dismiss();
+    setDraft(suggestion);
+    inputRef.current?.focus();
+  };
+  useEffect(() => { if (personal) setDraft(''); }, [personal,session.id]);
+  useEffect(() => {
+    if (suggestion && document.activeElement === document.body)
+      inputRef.current?.focus({preventScroll:true});
+  }, [suggestion, last?.id]);
   const chatFileRef = useRef<HTMLInputElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
 
@@ -213,17 +237,30 @@ export function ChatWorkspace({
   const renderInputBox = () => (
     <div className="chat-input-shell">
       <textarea
+        ref={inputRef}
         className="chat-textarea"
+        aria-keyshortcuts={suggestion ? 'Tab Escape' : undefined}
         aria-label={personal ? '提问、查询企业或添加记忆' : '向企业研审 Agent 提问或输入新调研信息'}
-        placeholder={personal
+        placeholder={suggestion || (personal
           ? session.messages.length ? '继续追问，或补充新的信息…' : '查企业、提问题，或告诉我你想记住什么…'
           : readOnlyResearch
           ? boundCompanyId ? '继续提问；跨企业查询请新建对话并写明企业名称…' : '首次提问请写出企业目录中的一个企业名称…'
-          : '输入企业问题，或直接补充调研信息（自动沉淀记忆）…'}
+          : '输入企业问题，或直接补充调研信息（自动沉淀记忆）…')}
         rows={2}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => { dismiss(); setDraft(event.target.value); }}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+          if (suggestion && event.key === 'Escape') {
+            event.preventDefault();
+            dismiss();
+            return;
+          }
+          if (suggestion && event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+            event.preventDefault();
+            accept();
+            return;
+          }
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
             submitDraft();
@@ -262,6 +299,10 @@ export function ChatWorkspace({
           />
         </div>}
 
+      {suggestion && <div className="follow-up-controls">
+        <button type="button" onClick={accept} aria-label={'采纳追问：'+suggestion}><kbd>Tab</kbd> 采纳追问</button>
+        <button type="button" onClick={dismiss}><kbd>Esc</kbd> 忽略</button>
+      </div>}
         <button
           type="button"
           className="send-btn"
@@ -402,16 +443,20 @@ export function ChatWorkspace({
                         {msg.role === 'assistant' ? renderFormattedAssistantText(msg.text) : msg.text}
                       </div>
 
+                      {msg.metrics?.length ? <details className="recall-details">
+                        <summary>检索耗时与模型用量</summary>
+                        {msg.metrics.filter(line => !line.startsWith('历史精排 ·')).map((line,i)=><p key={i}>{line}</p>)}
+                      </details> : null}
                       {msg.memoryContext?.length ? (
                         <details className="recall-details">
                           <summary>本次提供给模型的用户记忆</summary>
-                          {msg.memoryContext.map((line, i) => <p key={i}>{line}</p>)}
+                          {msg.memoryContext.map((line, i) => <p key={i}>{line.replace(/^历史提问 · [^｜]*｜/, '历史提问 · ')}</p>)}
                         </details>
                       ) : null}
                       {msg.role === 'assistant' && msg.citations && msg.citations.length > 0 && (
                         <div className="badge-row" aria-label="回答引用">
                           {msg.citations.map((citation) => (
-                            <span className="memory-ref-chip" key={`${msg.id}-${citation.company_id}-${citation.citation_id}`} title={citation.excerpt}>
+                            <CitationEvidence citation={citation} key={`${msg.id}-${citation.company_id}-${citation.citation_id}`}>
                               {companyShortOf(citation.company_id)} · {citation.citation_id} · {citation.source_kind === 'long_term_memory'
                                 ? `长期记忆 ${citation.memory_id}@v${citation.version}`
                                 : '原始资料证据'} · {citation.source_ref?.kind === 'document_chunk'
@@ -419,7 +464,7 @@ export function ChatWorkspace({
                                   : citation.source_ref?.kind === 'context_message'
                                     ? `${citation.source_ref.context_id}/${citation.source_ref.message_id}`
                                     : citation.source_title}
-                            </span>
+                            </CitationEvidence>
                           ))}
                         </div>
                       )}

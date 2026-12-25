@@ -28,7 +28,7 @@ it('新员工首问出现确认按钮，确认后画像更新且无需 LLM', asy
   const { PersonalDemo } = await import('../../web/src/PersonalDemo.js');
   const user = userEvent.setup();
   try {
-    sessionStorage.setItem('personal-demo-account', 'user_disclosure_cold_005');
+    sessionStorage.setItem('personal-demo-account', 'demo_finance');
     render(createElement(PersonalDemo));
     const box = await screen.findByLabelText('提问、查询企业或添加记忆');
     await user.type(box, '帮我分析泽瑞生物的现金流，用表格展示{Enter}');
@@ -51,10 +51,10 @@ it('我的记忆单页可新增、编辑并移除，无分类和工作事项入�
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.confirm = () => true;
   try {
-    sessionStorage.setItem('personal-demo-account', 'user_disclosure_cold_005');
+    sessionStorage.setItem('personal-demo-account', 'demo_finance');
     render(createElement(PersonalDemo));
     await user.click(await screen.findByRole('button', {name:/我的记忆/}));
-    const label = '上市公司信披监管 · 新员工';
+    const label = '预算管理 · 新员工';
     expect(screen.getByRole('option', {name:label, selected:true})).toBeTruthy();
     expect(screen.getByRole('heading',{name:label})).toBeTruthy();
     expect(screen.getByRole('heading',{name:'偏好记忆'})).toBeTruthy();

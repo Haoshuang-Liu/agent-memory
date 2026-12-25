@@ -1,5 +1,5 @@
 {
-  "dataset_description": "北交所用户级记忆系统测试数据集，共5位用户；仅含基础身份元数据与原始对话历史，无预生成用户画像摘要；含4位成熟用户+1位纯冷启动用户",
+  "dataset_description": "北交所用户级记忆系统测试数据集，共8位模拟用户；仅含基础身份元数据与原始对话历史，无预生成用户画像摘要；含4位成熟用户+4位冷启动用户",
   "ground_truth_label": {
     "user_types": ["审核员/会计专业", "信息科技人员", "法律专业人员", "交易监管员", "冷启动新员工"]
   },
@@ -8,6 +8,8 @@
       "user_id": "user_audit_fin_001",
       "ground_truth_type": "审核员 / 会计专业人员",
       "basic_info": {
+        "company": "北京证券交易所",
+        "line": "财务审核",
         "department": "上市审核中心",
         "position": "财务审核岗 高级审核员",
         "work_years": 6,
@@ -70,6 +72,8 @@
       "user_id": "user_it_tech_002",
       "ground_truth_type": "信息科技人员 / 金融科技研发岗",
       "basic_info": {
+        "company": "北京证券交易所",
+        "line": "智能基础设施",
         "department": "信息科技部",
         "position": "金融科技研发岗 高级工程师",
         "work_years": 5,
@@ -132,6 +136,8 @@
       "user_id": "user_legal_compliance_003",
       "ground_truth_type": "法律专业人员",
       "basic_info": {
+        "company": "北京证券交易所",
+        "line": "合规审查",
         "department": "法律事业部",
         "position": "合规审查岗 专员",
         "work_years": 4,
@@ -187,6 +193,8 @@
       "user_id": "user_trade_monitor_004",
       "ground_truth_type": "交易监管员",
       "basic_info": {
+        "company": "北京证券交易所",
+        "line": "交易监控",
         "department": "交易监管部",
         "position": "交易监控岗 高级专员",
         "work_years": 6,
@@ -246,6 +254,8 @@
       "user_id": "user_disclosure_cold_005",
       "ground_truth_type": "冷启动用户 / 上市公司信披监管（新入职）",
       "basic_info": {
+        "company": "北京证券交易所",
+        "line": "信息披露监管",
         "department": "上市公司管理部",
         "position": "上市公司信披监管（新入职）",
         "work_years": 0.3,
@@ -253,6 +263,9 @@
         "certification": []
       },
       "conversation_history": []
-    }
+    },
+    {"user_id": "demo_office", "basic_info": {"company": "北京证券交易所", "department": "办公室", "line": "综合事务", "position": "办公室综合岗", "education": "本科", "certification": []}, "conversation_history": []},
+    {"user_id": "demo_hr", "basic_info": {"company": "北京证券交易所", "department": "人力资源部", "line": "人才管理", "position": "人力资源岗", "education": "本科", "certification": []}, "conversation_history": []},
+    {"user_id": "demo_finance", "basic_info": {"company": "北京证券交易所", "department": "财务部", "line": "预算管理", "position": "预算管理岗", "education": "本科", "certification": []}, "conversation_history": []}
   ]
 }

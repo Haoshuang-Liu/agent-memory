@@ -3,7 +3,19 @@ DEEPSEEK_API_KEY=
 DEEPSEEK_MODEL=deepseek-flash
 # 1 enables online chat. General questions, recent model turns and preferences may leave this device.
 USER_MODEL_ENABLED=0
+# UTF-8 text tokenized locally before sending system and user content.
+USER_PROMPT_TOKENS=8192
 # 1 additionally enables online preference analysis of eligible messages.
 USER_PREFERENCE_MODEL=0
 USER_DEPARTMENT=上市公司管理部
-USER_POSITION=生物医药行业监管员
+USER_POSITION=上市公司信披监管
+# Optional CNY per million tokens. Leave blank to suppress estimates.
+# Optional read-only Pi company memory tool
+USER_PI_READ_TOOL=0
+USER_INPUT_PER_M=
+USER_CACHED_PER_M=
+USER_OUTPUT_PER_M=
+
+# 1 sends the retrieval query and up to five history question/summary pairs to SiliconFlow BGE. Falls back to local MiniLM.
+USER_BGE_RERANK=0
+SILICONFLOW_API_KEY=

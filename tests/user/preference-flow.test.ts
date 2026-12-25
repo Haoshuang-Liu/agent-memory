@@ -48,13 +48,27 @@ it('语义操作只能更新当前账号的有效目标；拒绝确认保留原�
   expect(memories(book)[0]?.text).toBe('默认简洁回答');
 });
 it('模型操作校验、普通问答不可假称保存、普通问题遵从表格要求',async()=>{
-  const complete = vi.fn().mockResolvedValueOnce('{"action":"DELETE","target":20}')
+  const complete = vi.fn().mockResolvedValueOnce('{"intent":"LONG_TERM","span":"移除表格偏好"}')
+    .mockResolvedValueOnce('{"action":"DELETE","target":20}')
     .mockResolvedValueOnce('{"answer":"已移除详细回答要求。"}')
     .mockResolvedValueOnce('{"answer":"毛利率的定义。还需核对口径。"}');
   const handler = smartHandler([], [person], {model:'fixture',complete},true);
   const run=(kind:string)=>handler({method:'POST',pathname:'/api/demo/answer',search:'',signal:new AbortController().signal,
-    body:{kind,user:person.user_id,company:null,asOf:null,recent:[],tags:[{kind:'偏好',text:compound}],text:'解释毛利率'}});
+    body:{kind,user:person.user_id,company:null,asOf:null,recent:[],tags:[{kind:'偏好',text:compound}],text:kind==='memory'?'移除表格偏好':'解释毛利率'}});
   expect((await run('memory')).status).toBe(422);
   expect((await run('ask')).status).toBe(422);
   expect((await run('ask')).data).toMatchObject({answer:expect.stringContaining('| --- |')});
+});
+
+it('重置演示用户时仅财务审核有 IPO 三列表头，不重建已移除的初始条目',()=>{
+  const users:Person[]=JSON.parse(readFileSync('user_data/userdata.json','utf8')).users;
+  for(const u of users){
+    const b=initialMemory(u);
+    splitLegacyPreferences(b);
+    const texts=memories(b).map(i=>i.text);
+    expect(texts.filter(t=>t.includes('核查事项、风险原因、补充材料'))).toHaveLength(u.user_id==='user_audit_fin_001'?1:0);
+    if(u.user_id==='user_audit_fin_001')expect(texts).not.toContain('以后查同行业项目的时候，优先推荐这份财务核查清单。');
+    if(u.user_id==='user_legal_compliance_003')expect(texts).not.toContain('以后做业务规则法律审查都按这个框架来');
+    if(u.user_id==='demo_finance')expect(texts).not.toContain('关联交易');
+  }
 });

@@ -1,3 +1,4 @@
+import { answerBrief } from '../../../src/user/answer-brief.js';
 import { preferenceParts } from '../../../src/user/format.js';
 import { simpleRemoval, applyDecision, memoryCommand, isMemoryRequest, memories, type Decision } from './long-term.js';
 import { active, template, type Person } from '../../../src/user/memory.js';
@@ -13,11 +14,19 @@ type Answer = {
   model: string;
   refs: { index: number; id: string; title: string; page: number; excerpt: string }[];
   suggestions: Suggestion[];
+  trace?:string[];
+  followUp?: string;
+  metrics?:string[];
+  usedTags?:{text:string}[];
+  sources?: string[];
+  answerFiles?: string[];
+  answerSummary?: string;
+  exchanges?: {question:string;summary:string}[];
   recalled?: number[];
   recallUnavailable?: boolean;
 };
 let token: Promise<string> | undefined;
-async function request<T>(path: string, data: object, signal?: AbortSignal): Promise<T> {
+export async function request<T>(path: string, data: object, signal?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
@@ -55,7 +64,7 @@ async function request<T>(path: string, data: object, signal?: AbortSignal): Pro
   }
 }
 export const smartStatus = () => request<Info>('demo/status', {});
-function profile(person: Person, book: PersonalBook) {
+function profile(person: Person, book: PersonalBook,limit=12) {
   return {
     user: person.user_id,
     tags: active(book)
@@ -63,7 +72,7 @@ function profile(person: Person, book: PersonalBook) {
       .flatMap((i) =>
         i.kind === '关注' || i.kind === '偏好' ? [{ kind: i.kind, text: i.text.slice(0, 150) }] : [],
       )
-      .slice(0, 12),
+      .slice(0, limit),
   };
 }
 function recentTopics(book: PersonalBook) {
@@ -107,20 +116,43 @@ export async function smartTurn(
     )
     .slice(-3)
     .map((m) => m.text.slice(0, 350));
-  const context = profile(person, book);
-  const history = (book.chats ?? [])
-    .filter(c => c.id !== req.personalSessionId && c.mentioned_company_ids.every(id => id === company))
-    .flatMap(c => [...c.messages].reverse()
-      .filter(m => m.role === 'user' && !local.test(m.text) && !book.items.some(i => i.removed && m.text.includes(i.text)) && m.text.trim().length >= 2 &&
-        !/隐私|保密|不外发|别保存|临时|这次|本次|今天/.test(m.text) &&
-        identify(m.text).every(i => i.id === company))
-      .map(m => ({title:c.title, text:m.text.trim().slice(0,180)})))
-    .filter((h,i,all) => all.findIndex(a => a.text === h.text) === i).slice(0,48);
+  const context = profile(person, book,48);
+  const history: { text: string; brief: string; files: string[] }[] = [];
+  const seen = new Set<string>();
+  const removed = book.items.filter(item => item.removed);
+  const chats=book.chats??[];
+  const archived=chats.some(c=>c.deferred)||chats.reduce((n,c)=>n+c.messages.length,0)>96
+    ? (await request<{hits:typeof chats}>('demo/book',{action:'search',user:person.user_id,
+        session:req.personalSessionId,text},signal)).hits : [];
+  sessions: for (const session of [...archived,...chats]) {
+    if (session.deferred || session.id === req.personalSessionId || session.mentioned_company_ids.some(id => id !== company)) continue;
+    for (let i = session.messages.length - 2; i >= 0; i--) {
+      const m = session.messages[i]!;
+      const next = session.messages[i + 1]!;
+      if (m.role !== 'user' || next.role !== 'assistant') continue;
+      const question = m.text.trim().slice(0,180);
+      if (question.length < 2 || seen.has(question) || local.test(m.text) ||
+          /隐私|保密|不外发|别保存|临时|这次|本次|今天/.test(m.text) ||
+          identify(m.text).some(item => item.id !== company)) continue;
+      const combined = next.text + ' ' + (next.answerSummary ?? '');
+      const attachment = /\[A\d+\]/.test(combined) || next.memoryContext?.some(t => t.includes('附件 [A'));
+      if ((attachment && !next.answerFiles?.length) || /隐私|保密|不外发|笔记|待办/.test(combined) ||
+          removed.some(item => m.text.includes(item.text) || combined.includes(item.text))) continue;
+      const brief = answerBrief(next.text.split(/\n\n\[C\d+\] /)[0]!, next.answerSummary);
+      if (!brief) continue;
+      history.push({ text: question, brief, files: next.answerFiles ?? [] });
+      seen.add(question);
+      if (history.length === 48) break sessions;
+    }
+  }
   const result = await request<Answer>(
     'demo/answer',
     {
       ...context,
+      session: req.personalSessionId,
       history: history.map(h => h.text),
+      briefFiles: history.map(h=>h.files),
+      briefs: history.map(h=>h.brief),
       text,
       company,
       kind: 'ask',
@@ -154,12 +186,21 @@ export async function smartTurn(
     assistant_message: {
       role: 'assistant',
       id: id + '-a',
+      followUp: result.followUp,
+      metrics: result.metrics,
+      answerFiles: result.answerFiles,
+      answerSummary: result.answerSummary,
       memoryContext: [
         '岗位 · ' + template(person).role,
-        ...context.tags.map(t => '长期记忆 · ' + t.text),
-        ...(result.recalled ?? []).flatMap(i => history[i] ?
-          ['历史提问 · ' + history[i]!.title + '｜' + history[i]!.text] : []),
-        ...(result.recallUnavailable ? ['本机向量服务不可用，本次未检索历史会话'] : []),
+        ...(result.trace??[]),
+        ...(result.usedTags??context.tags).map(t => '长期记忆 · ' + t.text),
+        ...(result.exchanges?.length ? result.exchanges.filter(e=>e.summary).flatMap(({question,summary},i)=>[
+          '历史提问 '+(i+1)+' · '+question,
+          '回答摘要 '+(i+1)+' · '+summary,
+        ]) : result.exchanges ? ['跨会话召回 · 未提供历史问答'] :
+          []),
+        ...(result.sources ?? []),
+        ...(result.recallUnavailable ? ['本机向量服务不可用，本次使用关键词检索'] : []),
       ],
       timestamp,
       text: 'DeepSeek · ' + template(person).role + '\n' + answer,
@@ -194,7 +235,7 @@ export async function memoryTurn(person: Person, book: PersonalBook, req: AgentT
   } else {
     const decision = await planMemory(person,book,text,signal);
     if (signal?.aborted) throw Error('Cancelled');
-    answer = applyDecision(book,text,source,decision,message => window.confirm(message));
+    answer = applyDecision(book,text,source,decision,message => decision.action !== 'DELETE' || window.confirm(message));
   }
   const id = crypto.randomUUID(), timestamp = new Date().toTimeString().slice(0,5);
   return {

@@ -567,6 +567,11 @@
   outline: none;
 }
 
+.follow-up-controls { display: flex; align-items: center; gap: 12px; }
+.follow-up-controls button { background: transparent; padding: 2px; border: none; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
+.follow-up-controls button:first-child { color: #116f78; }
+.follow-up-controls kbd { font: inherit; padding: 1px 5px; border: 1px solid #cbd9e4; border-radius: 4px; }
+.follow-up-controls button:hover { text-decoration: underline; }
 .chat-textarea::placeholder {
   color: var(--text-faint);
 }
